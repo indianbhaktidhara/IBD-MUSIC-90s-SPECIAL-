@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IBD Music — Indian Bhakti Dhara Player</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
+          colors: {
+            surface: {
+              950: '#0a0c12',
+              900: '#101420',
+              850: '#151a2a',
+              800: '#1c2236',
+              700: '#27304d'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+      background: #0a0c12;
+      color: #f3f4f6;
+      overflow-x: hidden;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #27304d; border-radius: 9999px; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    input[type='range'].dsp-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 5px;
+      border-radius: 9999px;
+      background: #27304d;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type='range'].dsp-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background: #fbbf24;
+      box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.22);
+    }
+    input[type='range'].dsp-slider::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border: 0;
+      border-radius: 9999px;
+      background: #fbbf24;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-surface-950 text-gray-100 antialiased">
+
+  <!-- Toast -->
+  <div id="toast" class="fixed top-4 right-4 z-50 hidden max-w-xs rounded-xl border border-surface-700 bg-surface-850/95 px-4 py-2.5 text-xs font-medium text-gray-100 shadow-2xl backdrop-blur-md"></div>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 border-b border-surface-800/80 bg-surface-950/90 backdrop-blur-xl">
+    <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <div class="flex min-w-0 items-center gap-3">
+        <div class="h-10 w-10 shrink-0 overflow-hidden rounded-xl ring-1 ring-amber-400/35 shadow-lg shadow-amber-500/10">
+          <img src="./cover.png" alt="IBD Music artwork" class="h-full w-full object-cover" />
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="truncate text-sm font-bold tracking-tight text-white sm:text-base">IBD Music</h1>
+            <span class="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-300">Official</span>
+          </div>
+          <p class="truncate text-[11px] text-gray-400"><span id="headerTrackCount">0</span> unique tracks · Deduplicated from Drive</p>
+        </div>
+      </div>
+
+      <div class="flex shrink-0 items-center gap-2">
+        <button id="enhancerToggleBtn" type="button" class="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 px-3 py-2 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/25">
+          <i data-lucide="sliders-horizontal" class="h-3.5 w-3.5"></i>
+          <span class="hidden sm:inline">Audio Enhancer</span>
+        </button>
+        <button id="exportJsonBtn" type="button" class="inline-flex items-center gap-1.5 rounded-xl border border-surface-700 bg-surface-850 px-3 py-2 text-xs font-medium text-gray-200 transition hover:bg-surface-800">
+          <i data-lucide="download" class="h-3.5 w-3.5 text-amber-400"></i>
+          <span class="hidden sm:inline">Export JSON</span>
+        </button>
+        <a href="https://drive.google.com/drive/folders/1A3aSQwX5bd0LucZs-j1RxQPt-gb0fVrT" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-3 py-2 text-xs font-semibold text-surface-950 transition hover:bg-amber-400">
+          <i data-lucide="folder-open" class="h-3.5 w-3.5"></i>
+          <span class="hidden sm:inline">Open Drive</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto w-full max-w-6xl flex-1 px-4 pb-12 pt-4 sm:px-6 sm:pt-6">
+    <!-- Now Playing Card -->
+    <section class="relative mb-5 overflow-hidden rounded-2xl border border-surface-800 bg-gradient-to-br from-surface-850 via-surface-900 to-[#1a152a] p-4 shadow-xl sm:p-6">
+      <div class="pointer-events-none absolute -right-20 -top-20 h-60 w-60 rounded-full bg-amber-500/10 blur-3xl"></div>
+      <div class="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-5">
+        <div class="h-24 w-24 shrink-0 overflow-hidden rounded-2xl ring-1 ring-amber-400/25 shadow-2xl sm:h-28 sm:w-28">
+          <img src="./cover.png" alt="Now playing cover" class="h-full w-full object-cover" />
+        </div>
+        <div class="min-w-0 flex-1">
+          <div class="mb-1.5 flex flex-wrap items-center gap-2 text-[11px] font-medium">
+            <span id="nowCatBadge" class="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-amber-300">Ready</span>
+            <span id="nowSizeBadge" class="rounded-full bg-surface-800 px-2.5 py-0.5 text-gray-300">—</span>
+          </div>
+          <h2 id="nowTitle" class="line-clamp-2 text-lg font-bold text-white sm:text-xl">Select a track to listen</h2>
+          <p id="nowMeta" class="mt-1 text-xs text-gray-400">Built directly from your IBD Google Drive Music folder — no Apps Script needed.</p>
+
+          <!-- Action & Navigation Controls -->
+          <div class="mt-3.5 flex flex-wrap items-center gap-2">
+            <button id="prevBtn" type="button" class="inline-flex items-center gap-1.5 rounded-xl border border-surface-700 bg-surface-800/80 px-3 py-2 text-xs font-medium text-gray-200 transition hover:bg-surface-700">
+              <i data-lucide="skip-back" class="h-3.5 w-3.5"></i>
+              <span>Prev</span>
+            </button>
+            <button id="nextBtn" type="button" class="inline-flex items-center gap-1.5 rounded-xl border border-surface-700 bg-surface-800/80 px-3 py-2 text-xs font-medium text-gray-200 transition hover:bg-surface-700">
+              <i data-lucide="skip-forward" class="h-3.5 w-3.5"></i>
+              <span>Next</span>
+            </button>
+            <button id="shuffleBtn" type="button" class="inline-flex items-center gap-1.5 rounded-xl border border-surface-700 bg-surface-800/80 px-3 py-2 text-xs font-medium text-gray-200 transition hover:bg-surface-700">
+              <i data-lucide="shuffle" class="h-3.5 w-3.5"></i>
+              <span id="shuffleLabel">Shuffle</span>
+            </button>
+            <button id="nowFavBtn" type="button" class="inline-flex items-center gap-1.5 rounded-xl border border-surface-700 bg-surface-800/80 px-3 py-2 text-xs font-medium text-gray-200 transition hover:bg-surface-700">
+              <i data-lucide="heart" class="h-3.5 w-3.5"></i>
+              <span>Save</span>
+            </button>
+            <a id="openTrackBtn" href="https://drive.google.com/drive/folders/1A3aSQwX5bd0LucZs-j1RxQPt-gb0fVrT" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-2 text-xs font-semibold text-surface-950 transition hover:bg-amber-400">
+              <i data-lucide="play" class="h-3.5 w-3.5 fill-current"></i>
+              <span>Play in Drive</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Embedded Drive Preview Player -->
+      <div class="mt-4 overflow-hidden rounded-xl border border-surface-700/80 bg-surface-950">
+        <iframe id="drivePreview" title="IBD Music Google Drive Player" class="h-24 w-full border-0 sm:h-28" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+        <div class="flex flex-wrap items-center justify-between gap-2 border-t border-surface-800 px-3 py-2 text-[11px] text-gray-400">
+          <span>Press <strong>Play</strong> inside the player bar above — or click <strong>Play in Drive</strong> if your browser asks to sign in.</span>
+          <span id="duplicateNote" class="text-amber-300/80"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Studio Audio Enhancer Panel (Dolby / DTS / Bhajan Hall / 5-Band EQ) -->
+    <section id="enhancerPanel" class="mb-5 overflow-hidden rounded-2xl border border-amber-500/25 bg-gradient-to-br from-surface-900 via-[#121626] to-[#171226] p-4 shadow-xl sm:p-5">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <i data-lucide="audio-lines" class="h-4 w-4 text-amber-400"></i>
+            <h2 class="text-sm font-bold text-white sm:text-base">Studio Audio Enhancer</h2>
+            <span id="enhancerBadge" class="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-semibold text-amber-300">Dolby Spatial</span>
+          </div>
+          <p class="mt-0.5 text-[11px] text-gray-400">Dolby-style &amp; DTS-style presets work live on local MP3/M4A files (Google Drive preview plays its own internal stream).</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-amber-500 px-3 py-2 text-xs font-semibold text-surface-950 transition hover:bg-amber-400">
+            <i data-lucide="upload" class="h-3.5 w-3.5"></i>
+            <span>Load Local MP3 for Live DSP</span>
+            <input id="localAudioInput" type="file" accept="audio/*" class="hidden" />
+          </label>
+          <button id="enhancerPowerBtn" type="button" class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/25">
+            <i data-lucide="power" class="h-3.5 w-3.5"></i>
+            <span id="enhancerPowerLabel">DSP On</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Local DSP Audio Bar (visible when user loads a local MP3/M4A) -->
+      <div id="localDspBar" class="mt-4 hidden rounded-xl border border-surface-700 bg-surface-950/90 p-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="min-w-0 flex-1">
+            <div class="text-[10px] font-semibold uppercase tracking-wider text-amber-400">Live Local DSP Playback</div>
+            <div id="localTrackName" class="truncate text-xs font-semibold text-white">No local file loaded</div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="localPlayPauseBtn" type="button" class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-amber-500 text-surface-950 hover:bg-amber-400">
+              <i data-lucide="play" id="localPlayIcon" class="h-4 w-4 fill-current"></i>
+            </button>
+            <span id="localTime" class="text-[11px] tabular-nums text-gray-400">0:00 / 0:00</span>
+          </div>
+        </div>
+        <canvas id="dspVisualizer" class="mt-2.5 h-16 w-full rounded-lg bg-surface-900"></canvas>
+        <audio id="localAudioEl" class="mt-2 w-full" controls></audio>
+      </div>
+
+      <!-- Signature Sound Presets -->
+      <div class="mt-4 flex flex-wrap gap-1.5" id="dspPresetRow">
+        <button type="button" data-preset="flat" class="dsp-preset rounded-xl border border-surface-700 bg-surface-850 px-3 py-1.5 text-xs font-medium text-gray-300 transition hover:bg-surface-800">Off / Flat</button>
+        <button type="button" data-preset="dolby" class="dsp-preset rounded-xl border border-amber-400/50 bg-amber-500/20 px-3 py-1.5 text-xs font-semibold text-amber-300 transition">Dolby Spatial</button>
+        <button type="button" data-preset="dts" class="dsp-preset rounded-xl border border-surface-700 bg-surface-850 px-3 py-1.5 text-xs font-medium text-gray-300 transition hover:bg-surface-800">DTS Surround</button>
+        <button type="button" data-preset="bass" class="dsp-preset rounded-xl border border-surface-700 bg-surface-850 px-3 py-1.5 text-xs font-medium text-gray-300 transition hover:bg-surface-800">Bass Boost</button>
+        <button type="button" data-preset="bhajan" class="dsp-preset rounded-xl border border-surface-700 bg-surface-850 px-3 py-1.5 text-xs font-medium text-gray-300 transition hover:bg-surface-800">Bhajan Hall</button>
+        <button type="button" data-preset="vocal" class="dsp-preset rounded-xl border border-surface-700 bg-surface-850 px-3 py-1.5 text-xs font-medium text-gray-300 transition hover:bg-surface-800">Vocal / Aarti</button>
+        <button type="button" data-preset="night" class="dsp-preset rounded-xl border border-surface-700 bg-surface-850 px-3 py-1.5 text-xs font-medium text-gray-300 transition hover:bg-surface-800">Night / Loudness</button>
+      </div>
+
+      <!-- 5-Band EQ + Spatial/Dynamics Controls -->
+      <div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <!-- 5-Band Equalizer -->
+        <div class="rounded-xl border border-surface-800 bg-surface-950/60 p-3 lg:col-span-7">
+          <div class="mb-2.5 flex items-center justify-between text-[11px]">
+            <span class="font-semibold uppercase tracking-wider text-gray-400">5-Band Equalizer</span>
+            <span class="text-gray-500">-12 dB to +12 dB</span>
+          </div>
+          <div class="grid grid-cols-5 gap-3 text-center">
+            <div>
+              <div id="eqVal0" class="mb-1.5 text-[11px] font-semibold tabular-nums text-amber-300">+4 dB</div>
+              <input id="eq0" type="range" min="-12" max="12" step="1" value="4" class="dsp-slider w-full" aria-label="60Hz bass band" />
+              <div class="mt-1.5 text-[10px] text-gray-400">60 Hz</div>
+            </div>
+            <div>
+              <div id="eqVal1" class="mb-1.5 text-[11px] font-semibold tabular-nums text-amber-300">+2 dB</div>
+              <input id="eq1" type="range" min="-12" max="12" step="1" value="2" class="dsp-slider w-full" aria-label="230Hz low-mid band" />
+              <div class="mt-1.5 text-[10px] text-gray-400">230 Hz</div>
+            </div>
+            <div>
+              <div id="eqVal2" class="mb-1.5 text-[11px] font-semibold tabular-nums text-amber-300">+1 dB</div>
+              <input id="eq2" type="range" min="-12" max="12" step="1" value="1" class="dsp-slider w-full" aria-label="910Hz mid band" />
+              <div class="mt-1.5 text-[10px] text-gray-400">910 Hz</div>
+            </div>
+            <div>
+              <div id="eqVal3" class="mb-1.5 text-[11px] font-semibold tabular-nums text-amber-300">+3 dB</div>
+              <input id="eq3" type="range" min="-12" max="12" step="1" value="3" class="dsp-slider w-full" aria-label="3.6kHz presence band" />
+              <div class="mt-1.5 text-[10px] text-gray-400">3.6 kHz</div>
+            </div>
+            <div>
+              <div id="eqVal4" class="mb-1.5 text-[11px] font-semibold tabular-nums text-amber-300">+4 dB</div>
+              <input id="eq4" type="range" min="-12" max="12" step="1" value="4" class="dsp-slider w-full" aria-label="14kHz air band" />
+              <div class="mt-1.5 text-[10px] text-gray-400">14 kHz</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Spatial, Bass & Dynamics -->
+        <div class="grid grid-cols-1 gap-3 rounded-xl border border-surface-800 bg-surface-950/60 p-3 sm:grid-cols-2 lg:col-span-5 lg:grid-cols-1">
+          <div>
+            <div class="mb-1 flex items-center justify-between text-[11px]">
+              <span class="font-medium text-gray-300">Bass Boost</span>
+              <span id="bassBoostVal" class="tabular-nums text-amber-300">45%</span>
+            </div>
+            <input id="bassBoostSlider" type="range" min="0" max="100" value="45" class="dsp-slider w-full" aria-label="Bass Boost" />
+          </div>
+          <div>
+            <div class="mb-1 flex items-center justify-between text-[11px]">
+              <span class="font-medium text-gray-300">3D Surround / Reverb</span>
+              <span id="surroundVal" class="tabular-nums text-amber-300">35%</span>
+            </div>
+            <input id="surroundSlider" type="range" min="0" max="100" value="35" class="dsp-slider w-full" aria-label="3D Surround Reverb" />
+          </div>
+          <div class="flex items-center justify-between pt-1">
+            <div>
+              <div class="text-[11px] font-medium text-gray-300">Dynamics Leveler (Compressor)</div>
+              <div class="text-[10px] text-gray-500">Balances loud drums &amp; soft vocals</div>
+            </div>
+            <button id="compToggleBtn" type="button" class="rounded-lg border border-amber-400/50 bg-amber-500/20 px-2.5 py-1 text-[11px] font-semibold text-amber-300">On</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stats Row -->
+    <section class="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div class="rounded-xl border border-surface-800 bg-surface-900/70 px-4 py-3">
+        <div class="text-[11px] text-gray-400">Unique Tracks</div>
+        <div id="statTracks" class="mt-0.5 text-lg font-bold text-white">0</div>
+      </div>
+      <div class="rounded-xl border border-surface-800 bg-surface-900/70 px-4 py-3">
+        <div class="text-[11px] text-gray-400">Ram &amp; Bhajan</div>
+        <div id="statBhajan" class="mt-0.5 text-lg font-bold text-amber-400">0</div>
+      </div>
+      <div class="rounded-xl border border-surface-800 bg-surface-900/70 px-4 py-3">
+        <div class="text-[11px] text-gray-400">Total Library Size</div>
+        <div id="statSize" class="mt-0.5 text-lg font-bold text-white">0 GB</div>
+      </div>
+      <div class="rounded-xl border border-surface-800 bg-surface-900/70 px-4 py-3">
+        <div class="text-[11px] text-gray-400">Favorites Saved</div>
+        <div id="statFavs" class="mt-0.5 text-lg font-bold text-amber-300">0</div>
+      </div>
+    </section>
+
+    <!-- Filter & Search Controls -->
+    <section class="mb-4 flex flex-col gap-3">
+      <div id="categoryTabs" class="flex flex-wrap items-center gap-1.5"></div>
+      <div class="flex items-center gap-2">
+        <div class="relative flex-1 md:w-64">
+          <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"></i>
+          <input id="searchInput" type="search" placeholder="Search bhajan, singer, 90s..." class="w-full rounded-xl border border-surface-800 bg-surface-900 py-2 pl-9 pr-3 text-xs text-gray-100 placeholder-gray-500 outline-none focus:border-amber-500/60" />
+        </div>
+        <select id="sortSelect" aria-label="Sort tracks" class="rounded-xl border border-surface-800 bg-surface-900 px-3 py-2 text-xs text-gray-200 outline-none focus:border-amber-500/60">
+          <option value="bhajan_first">Bhajan First</option>
+          <option value="recent">Newest First</option>
+          <option value="name_asc">Name A–Z</option>
+          <option value="size_desc">Largest First</option>
+          <option value="size_asc">Smallest First</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- Track List -->
+    <section class="overflow-hidden rounded-2xl border border-surface-800 bg-surface-900/75">
+      <div class="hidden grid-cols-12 gap-3 border-b border-surface-800 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-gray-500 sm:grid">
+        <div class="col-span-1 text-center">#</div>
+        <div class="col-span-6">Track</div>
+        <div class="col-span-2">Category</div>
+        <div class="col-span-1 text-right">Size</div>
+        <div class="col-span-2 text-right">Actions</div>
+      </div>
+      <div id="trackList" class="divide-y divide-surface-800/70"></div>
+    </section>
+  </main>
+
+  <script>
+    // Complete deduplicated catalog directly from Drive folder:
+    // https://drive.google.com/drive/folders/1A3aSQwX5bd0LucZs-j1RxQPt-gb0fVrT
+    const DUPLICATES_SKIPPED = 10;
+    const TRACKS = [
+      { id: '1lOwJ4IgMaqn7J7hKkgYPya6kKMP0wacF', name: 'सियाराम जय राम जय जय राम _ मनभावन कीर्तन _ राम धुन _ 2026 #bhajan #hanumanji #hanumanjayanti_128k.mp3', category: 'Bhajan & Ram', sizeBytes: 63573582, modifiedTime: '2026-08-20T02:44:28.729Z' },
+      { id: '1xxzRWGIdd02LSBQttE4GtsZV5h2doyGb', name: 'Siya Ram Naap Jap _ सिया राम नाम मंत्र का जप _ सिया राम जय राम जय जय राम _ Satya Prakash Adhikari_128k.mp3', category: 'Bhajan & Ram', sizeBytes: 41738173, modifiedTime: '2026-08-20T02:45:15.098Z' },
+      { id: '1RheGRUAYag_SnvDrekZesC2YBk6KnKcV', name: 'Ram Siya Ram (Lyrical) Adipurush _ Prabhas _ Sachet-Parampara,Manoj Muntashir S _Om Raut _ Bhushan K_320k.mp3', category: 'Bhajan & Ram', sizeBytes: 10018605, modifiedTime: '2026-08-20T02:43:18.595Z' },
+      { id: '1H51xjEc_DJQTNPv2xxim_YUro9hkRKEZ', name: 'Siya Ram Jai Ram   Akhand Ram Naam Kirtan By Sukha Ram Saroa Ji   Sita Ram Bhajan  bhajan720P HD_320k.mp3', category: 'Bhajan & Ram', sizeBytes: 40411245, modifiedTime: '2026-08-20T02:42:42.954Z' },
+      { id: '1iDAo18dPvM2uK5VS8SS31HlbCR8XnVEE', name: 'Evergreen Hindi Songs _ Lag Ja Gale Se Phir _ O Mere Dil Ke Chain _ Chura Liya Hai _ Bheegi Bheegi(MP3_320K).mp3', category: 'Evergreen', sizeBytes: 272233801, modifiedTime: '2026-12-24T14:19:28.405Z' },
+      { id: '1AwpsGqPhi1ggdc60eV0KAmq4z_fFO87V', name: 'Best Evergreen Romantic Song _ Lata Mangeshkar(MP3_320K).mp3', category: 'Evergreen', sizeBytes: 158120364, modifiedTime: '2024-02-18T05:27:58Z' },
+      { id: '1nH0ldhvcR32fxfqKLgaauaXH_DSaSVEw', name: 'Best ever 50_s Black _ White Songs(MP3_320K).mp3', category: 'Evergreen', sizeBytes: 144511929, modifiedTime: '2024-01-28T16:31:48Z' },
+      { id: '1lYksiDIa1WAaZMpwnttLHd1qNUQVK4X-', name: '70s Evergreen Songs _ Yeh Sham Mastani _ Rimjhim Gire Sawan _ O Saathi Re _ Yeh Sham Mastani(M4A_128K).m4a', category: 'Evergreen', sizeBytes: 120505501, modifiedTime: '2024-01-28T16:31:32Z' },
+      { id: '1iy_FyeOAXj2sJw-uQrRcEYe-tSkwxfGg', name: 'Best of Kishore Kumar _ Golden Hits of Kishore Kumar _ কিশোর কুমারের গান _ 90s Hits of Kishore Kumar(MP3_320K).mp3', category: 'Evergreen', sizeBytes: 245890921, modifiedTime: '2023-12-17T07:50:54Z' },
+      { id: '1YK-zpSVPEvKk8Cv1urSOMVQ5wCSZCVTM', name: 'Best Romantic Songs _ Lata Mangeshkar _ Mukesh _ Vol.1(MP3_160K).mp3', category: 'Evergreen', sizeBytes: 74967223, modifiedTime: '2023-12-15T02:04:58Z' },
+      { id: '1fKCUWQMPv5dmjEZP_gYMjNv8ssWkAqDs', name: 'Berst Of Kumar Sanu & Alka Yagnik💝  _ 90 s Evergreen Romantic Songs _ Best Old Song Collection.mp3', category: '90s Hits', sizeBytes: 59925838, modifiedTime: '2024-02-19T18:20:56Z' },
+      { id: '1kmPoiU89WaKKHr5sutitPY5Yk1UR322n', name: '90_S Old Hindi Songs-- 90s Love Song-- Udit Narayan_ Alka Yagnik_ Kumar Sanu_ Sonu Nigam --(MP3_320K).mp3', category: '90s Hits', sizeBytes: 116230700, modifiedTime: '2024-02-17T09:00:40Z' },
+      { id: '1v6L95oQYK0Y1kQLo9VC5kxq7KcpK3bPT', name: '90_s Nonstop Jukebox _ Sid Guldekar _ 90_s Evergreen Songs _ 90_s Superhit Bollywood Songs(MP3_320K).mp3', category: '90s Hits', sizeBytes: 99649901, modifiedTime: '2024-02-17T07:07:04Z' },
+      { id: '1j_yo_cF2ZxmnoPMtwB1oWoke7sw781YY', name: 'Anuradha Paudwal Best Duet Hindi Songs __ Sad Songs 90_s Evergreen Jukebox 2020(MP3_320K).mp3', category: '90s Hits', sizeBytes: 356524623, modifiedTime: '2024-02-17T07:04:26Z' },
+      { id: '1zzRDaUco5LxybPziD6Y48ARttFTh6X4S', name: 'Aashiqui Movie All Songs   Hindi Movie Song   Anu Agarwal_Rahul Roy_ Kumar sanu   Jukeebox(MP3_320K).mp3', category: '90s Hits', sizeBytes: 101359058, modifiedTime: '2024-02-17T05:44:54Z' },
+      { id: '1iinHmif1mzd7TuN41xBM-zFUBcXFH0ji', name: '90s Evergreen - Jhankar Beats _ Mehndi Laga Ke Rakhna _ Tu Mere Samne _ Ek Ladki Ko Dekha(MP3_320K).mp3', category: '90s Hits', sizeBytes: 224786124, modifiedTime: '2024-02-17T05:39:52Z' },
+      { id: '1xuZEj3CEd8yalKUe3wwzj6XH_uC2WEAW', name: 'Aashiqui Movie All Full Songs (Audio With Hindi Lyrics) Kumar Sanu_ Anuradha Paudwal_ Udit Narayan(MP3_320K).mp3', category: '90s Hits', sizeBytes: 115127709, modifiedTime: '2024-01-07T05:39:14Z' },
+      { id: '1C5kPTL52zp_70UiXd6HsrqIEPG_JOdE6', name: '90_S Evergreen Hindi Songs----0s Love Song----UditNarayan_❣️❣️Alka Yagnik Songs 2024(MP3_320K).mp3', category: '90s Hits', sizeBytes: 61618743, modifiedTime: '2024-01-07T05:39:02Z' },
+      { id: '1NB45wSjNae5B6bZ6dQ8K1IBaSRhNMMK1', name: 'BEST OF KUMAR SANU_ Alka Yagnik_ Udit Narayan 90_s Duets Love songs -- Evergreen Songs _bollywood(MP3_320K).mp3', category: '90s Hits', sizeBytes: 325941367, modifiedTime: '2024-01-01T00:32:04Z' },
+      { id: '1dkre8r3JNLw4BCgEd0_kCyLMQ_SId0Iw', name: 'Best of Nadeem Shravan _ Kumar Sanu _ Sochenge Tumhe Pyar _ Kitna Paagal Dil Hai_shemaroojukebox24x7(MP3_320K).mp3', category: '90s Hits', sizeBytes: 199670050, modifiedTime: '2023-12-17T17:20:40Z' },
+      { id: '1nmLMoZFHNoP7zyRh6WAkTgi1A3GgZ54I', name: 'Best of Arijit Singhs 2023 -- Hindi Romantic Songs 2023 -- Arijit Singh Hits Songs -- _ Iztiraar Lofi(MP3_320K).mp3', category: 'Lofi & Unwind', sizeBytes: 574989917, modifiedTime: '2024-02-17T11:34:36Z' },
+      { id: '10mD1I1Mx_sWQ5o8SIiMHzo7L9rtC1LTc', name: '1hr nonstop hit lofi song Udit narayana and Alka Yagnik [slowed Reverb](MP3_320K).mp3', category: 'Lofi & Unwind', sizeBytes: 158642719, modifiedTime: '2024-02-17T07:35:04Z' },
+      { id: '14mScgfPJ70lnzfp39ruBtWcgVBCNuFdi', name: '90s Love Lofi Songs(MP3_320K).mp3', category: 'Lofi & Unwind', sizeBytes: 138039673, modifiedTime: '2024-02-17T07:30:08Z' },
+      { id: '1f0OneB8ei_s3PfNVzfD3qDj7Y9BEv835', name: '90s old is Gold lofi sings [Sowed _ Reverd]songs __ new lofi song hindi lofi song(MP3_320K).mp3', category: 'Lofi & Unwind', sizeBytes: 216583139, modifiedTime: '2024-02-17T07:03:04Z' },
+      { id: '1p8abclW3gp-32ze18n9biIg5N4WuTDww', name: 'Arjit Singh Love Mashup Song _ Lofi Songs _ Love Mashup _ Slowed and Reverb  _ Trending Lofi Song _(MP3_320K).mp3', category: 'Lofi & Unwind', sizeBytes: 80515401, modifiedTime: '2024-02-17T07:02:30Z' },
+      { id: '1oHXUMTbKNuZfmXX_vpocEl1AIYRW_CiX', name: '90_s Hit Songs ❤️_ Old Lofi Songs_Slowed Reverb_2023 Best Songs Collection_Universal Top Songs--(MP3_320K).mp3', category: 'Lofi & Unwind', sizeBytes: 159254293, modifiedTime: '2024-02-17T07:01:08Z' },
+      { id: '1r87RMAQxv9ch3XuZL5yuaFxvoUmkZQlo', name: 'Best of Arijit Singhs 2023 -- Hindi Romantic Songs 2023 -- Arijit Singh Hits Songs -- _ Iztiraar Lofi(MP3_70K).mp3', category: 'Lofi & Unwind', sizeBytes: 202888823, modifiedTime: '2023-12-31T16:22:12Z' },
+      { id: '1c33Rxf0XtASz2pfE8aVk10dz1hsysq26', name: 'Best of Sanam Band _ Sanam puri _ _sanam _sanamband _lofi _slowedandreverb _slowedreverb _indianlofi(MP3_320K).mp3', category: 'Lofi & Unwind', sizeBytes: 169755662, modifiedTime: '2023-12-17T06:31:02Z' },
+      { id: '1GXv--__cJLvavGC-_So-wAxibKL6tMMk', name: 'Bollywood unwind session 1 _ 2 Relax Bollywood music(MP3_320K).mp3', category: 'Lofi & Unwind', sizeBytes: 251796982, modifiedTime: '2023-12-17T06:29:58Z' },
+      { id: '1sSzTvdgbFozavvY4Q_vQiKTolqRGtnhk', name: 'Bollywood Unwind ¦ Arnab Chakraborty ¦ Mohammed Irfan ¦ Abhijeet Sawant ¦ Jukebox(MP3_320K).mp3', category: 'Lofi & Unwind', sizeBytes: 207302445, modifiedTime: '2023-12-17T10:42:52Z' },
+      { id: '1I-sr9Zsw7Eu6f_aQtuFyraeH-Zjc8VQ5', name: 'Best of Jubin Nautiyal love songs __All time hits(MP3_320K).mp3', category: 'Sanam & Modern', sizeBytes: 158121827, modifiedTime: '2024-02-18T05:28:14Z' },
+      { id: '1c39n_fsCS6KhPbHZVwsbhnLSYPyI4d6A', name: 'Aashiqui 2 ❤️ Movie All Best Songs _ Shraddha Kapoor _ Aditya Roy Kapur _ Romantic Love Gaane(MP3_320K).mp3', category: 'Sanam & Modern', sizeBytes: 115469998, modifiedTime: '2024-02-17T05:41:08Z' },
+      { id: '10Qjk2zynC01ScfzsYOk67EhCgLrFIzmi', name: 'Best of Sanam Puri Latest Songs _ Top songs of Sanam(MP3_320K).mp3', category: 'Sanam & Modern', sizeBytes: 110121306, modifiedTime: '2023-12-17T10:44:10Z' },
+      { id: '1Q0yP6AN5VswbK0a8GfeO1m6E3cgcGUgc', name: 'Best Of Sanam Puri 2022 _ Sanam Puri Songs 2022 _ Sanam Puri Romantic Hindi Songs(MP3_320K).mp3', category: 'Sanam & Modern', sizeBytes: 228503931, modifiedTime: '2023-12-17T06:33:24Z' },
+      { id: '1vrdb_--CA66u3idTYRFcwSlNKTLp8VCc', name: 'Best 50 Songs Of Sanam Puri -- New Bollywood Songs Collection(MP3_320K).mp3', category: 'Sanam & Modern', sizeBytes: 143327851, modifiedTime: '2023-12-17T06:31:58Z' },
+      { id: '1_aCE6ogfcYuoOQ5C83UauMya1ydnq4mD', name: 'Best Unplugged Songs from 1990 to 2019 _ Old vs New Mashup _ Arijit Singh(MP3_320K).mp3', category: 'Sanam & Modern', sizeBytes: 57365583, modifiedTime: '2023-12-16T01:43:18Z' },
+      { id: '1QkGYvN1LrKqWo2D-cHTKsGeiUVF0qS91', name: 'Best of Jubin Nautiyal love songs __All time hits(MP3_160K).mp3', category: 'Sanam & Modern', sizeBytes: 79129181, modifiedTime: '2023-12-14T20:09:32Z' },
+      { id: '15WBGjtMPJjC6qU0XjvTYr2MOyMbjju4P', name: 'BASS BOOSTED SONGS 2023 -- CAR MUSIC 2023 -- BEST EDM_ BOUNCE_ ELECTRO HOUSE _6(MP3_320K).mp3', category: 'Sanam & Modern', sizeBytes: 290107280, modifiedTime: '2023-12-16T01:43:52Z' }
+    ];
+
+    const state = {
+      category: 'All',
+      search: '',
+      sortBy: 'bhajan_first',
+      currentId: TRACKS[0].id,
+      shuffle: false,
+      favorites: new Set(loadFavs()),
+      filtered: []
+    };
+
+    function loadFavs() {
+      try { const v = localStorage.getItem('ibd_music_favs'); return v ? JSON.parse(v) : []; } catch { return []; }
+    }
+    function saveFavs() {
+      try { localStorage.setItem('ibd_music_favs', JSON.stringify([...state.favorites])); } catch {}
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function cleanTitle(name) {
+      return (name || '').replace(/\.(mp3|m4a)$/i, '').replace(/\(MP3_320K\)|\(MP3_160K\)|\(MP3_70K\)|\(M4A_128K\)|_320k|_128k/gi, '').replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+
+    function fmtSize(bytes) {
+      const mb = (bytes || 0) / (1024 * 1024);
+      return mb >= 100 ? `${Math.round(mb)} MB` : `${mb.toFixed(1)} MB`;
+    }
+
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
+
+    function getFiltered() {
+      let list = [...TRACKS];
+      if (state.category === 'Favorites') list = list.filter(t => state.favorites.has(t.id));
+      else if (state.category !== 'All') list = list.filter(t => t.category === state.category);
+      const q = state.search.trim().toLowerCase();
+      if (q) list = list.filter(t => t.name.toLowerCase().includes(q) || t.category.toLowerCase().includes(q));
+      if (state.sortBy === 'bhajan_first') {
+        list.sort((a, b) => {
+          const ab = a.category === 'Bhajan & Ram' ? 0 : 1;
+          const bb = b.category === 'Bhajan & Ram' ? 0 : 1;
+          if (ab !== bb) return ab - bb;
+          return (b.modifiedTime || '').localeCompare(a.modifiedTime || '');
+        });
+      } else if (state.sortBy === 'recent') list.sort((a, b) => (b.modifiedTime || '').localeCompare(a.modifiedTime || ''));
+      else if (state.sortBy === 'name_asc') list.sort((a, b) => cleanTitle(a.name).localeCompare(cleanTitle(b.name)));
+      else if (state.sortBy === 'size_desc') list.sort((a, b) => b.sizeBytes - a.sizeBytes);
+      else if (state.sortBy === 'size_asc') list.sort((a, b) => a.sizeBytes - b.sizeBytes);
+      return list;
+    }
+
+    function renderStats() {
+      const totalBytes = TRACKS.reduce((sum, t) => sum + (t.sizeBytes || 0), 0);
+      document.getElementById('headerTrackCount').textContent = TRACKS.length;
+      document.getElementById('statTracks').textContent = TRACKS.length;
+      document.getElementById('statBhajan').textContent = TRACKS.filter(t => t.category === 'Bhajan & Ram').length;
+      document.getElementById('statSize').textContent = (totalBytes / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
+      document.getElementById('statFavs').textContent = state.favorites.size;
+      document.getElementById('duplicateNote').textContent = `${DUPLICATES_SKIPPED} duplicate files hidden automatically`;
+    }
+
+    function renderTabs() {
+      const cats = ['All', 'Bhajan & Ram', 'Evergreen', '90s Hits', 'Lofi & Unwind', 'Sanam & Modern', 'Favorites'];
+      const wrap = document.getElementById('categoryTabs');
+      wrap.innerHTML = cats.map(c => {
+        const active = c === state.category;
+        const count = c === 'All' ? TRACKS.length : c === 'Favorites' ? state.favorites.size : TRACKS.filter(t => t.category === c).length;
+        return `<button type="button" data-cat="${esc(c)}" class="cat-btn shrink-0 rounded-xl px-3 py-1.5 text-xs transition ${
+          active ? 'bg-amber-500 font-semibold text-surface-950 shadow-sm shadow-amber-500/20'
+                 : 'border border-surface-800 bg-surface-850 font-medium text-gray-300 hover:bg-surface-800'
+        }">${esc(c)} (${count})</button>`;
+      }).join('');
+      wrap.querySelectorAll('.cat-btn').forEach(btn => {
+        btn.addEventListener('click', () => { state.category = btn.dataset.cat; render(); });
+      });
+    }
+
+    function renderNowPlaying() {
+      const t = TRACKS.find(x => x.id === state.currentId) || TRACKS[0];
+      if (!t) return;
+      document.getElementById('nowTitle').textContent = cleanTitle(t.name);
+      document.getElementById('nowCatBadge').textContent = t.category;
+      document.getElementById('nowSizeBadge').textContent = fmtSize(t.sizeBytes);
+      document.getElementById('nowMeta').textContent = `Updated ${t.modifiedTime.slice(0, 10)} · IBD Google Drive Library`;
+      document.getElementById('openTrackBtn').href = `https://drive.google.com/file/d/${t.id}/view`;
+      const frame = document.getElementById('drivePreview');
+      const targetSrc = `https://drive.google.com/file/d/${t.id}/preview`;
+      if (frame.getAttribute('src') !== targetSrc) frame.src = targetSrc;
+      const favBtn = document.getElementById('nowFavBtn');
+      const isFav = state.favorites.has(t.id);
+      favBtn.classList.toggle('text-amber-400', isFav);
+      favBtn.classList.toggle('border-amber-400/50', isFav);
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderList() {
+      state.filtered = getFiltered();
+      const wrap = document.getElementById('trackList');
+      if (!state.filtered.length) {
+        wrap.innerHTML = `<div class="px-6 py-12 text-center text-xs text-gray-400">No matching tracks found.</div>`;
+        return;
+      }
+      wrap.innerHTML = state.filtered.map((t, i) => {
+        const active = t.id === state.currentId;
+        const isFav = state.favorites.has(t.id);
+        return `
+          <div data-id="${esc(t.id)}" class="track-row grid cursor-pointer grid-cols-12 items-center gap-3 px-4 py-3 transition ${
+            active ? 'bg-amber-500/12' : 'hover:bg-surface-800/60'
+          }">
+            <div class="col-span-2 flex items-center justify-center sm:col-span-1 text-xs tabular-nums ${active ? 'text-amber-400 font-bold' : 'text-gray-500'}">
+              ${active ? '▶' : (i + 1)}
+            </div>
+            <div class="col-span-7 min-w-0 sm:col-span-6">
+              <div class="truncate text-xs font-semibold sm:text-sm ${active ? 'text-amber-300' : 'text-gray-100'}">${esc(cleanTitle(t.name))}</div>
+              <div class="mt-0.5 text-[11px] text-gray-400 sm:hidden">${esc(t.category)} · ${fmtSize(t.sizeBytes)}</div>
+            </div>
+            <div class="hidden truncate text-xs text-gray-400 sm:col-span-2 sm:block">${esc(t.category)}</div>
+            <div class="hidden text-right text-xs tabular-nums text-gray-400 sm:col-span-1 sm:block">${fmtSize(t.sizeBytes)}</div>
+            <div class="col-span-3 flex items-center justify-end gap-1 sm:col-span-2">
+              <button type="button" data-fav="${esc(t.id)}" title="Favorite" class="fav-btn rounded-lg p-1.5 transition ${isFav ? 'text-amber-400' : 'text-gray-500 hover:text-gray-200'}">
+                <i data-lucide="heart" class="h-4 w-4 ${isFav ? 'fill-current' : ''}"></i>
+              </button>
+              <a href="https://drive.google.com/file/d/${esc(t.id)}/view" target="_blank" rel="noopener noreferrer" title="Open in Drive" class="ext-link rounded-lg p-1.5 text-gray-500 transition hover:text-white">
+                <i data-lucide="external-link" class="h-3.5 w-3.5"></i>
+              </a>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      wrap.querySelectorAll('.track-row').forEach(row => {
+        row.addEventListener('click', (e) => {
+          if (e.target.closest('.fav-btn') || e.target.closest('.ext-link')) return;
+          state.currentId = row.dataset.id;
+          renderNowPlaying();
+          renderList();
+        });
+      });
+      wrap.querySelectorAll('.fav-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const id = btn.dataset.fav;
+          if (state.favorites.has(id)) state.favorites.delete(id);
+          else state.favorites.add(id);
+          saveFavs();
+          render();
+        });
+      });
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function playStep(dir) {
+      const list = state.filtered.length ? state.filtered : TRACKS;
+      if (!list.length) return;
+      if (state.shuffle && list.length > 1) {
+        let pick = list[Math.floor(Math.random() * list.length)];
+        if (pick.id === state.currentId) pick = list[(list.indexOf(pick) + 1) % list.length];
+        state.currentId = pick.id;
+      } else {
+        const idx = list.findIndex(x => x.id === state.currentId);
+        state.currentId = list[(idx + dir + list.length) % list.length].id;
+      }
+      renderNowPlaying();
+      renderList();
+    }
+
+    function render() {
+      renderStats();
+      renderTabs();
+      renderList();
+      renderNowPlaying();
+    }
+
+    document.getElementById('prevBtn').addEventListener('click', () => playStep(-1));
+    document.getElementById('nextBtn').addEventListener('click', () => playStep(1));
+    document.getElementById('shuffleBtn').addEventListener('click', (e) => {
+      state.shuffle = !state.shuffle;
+      document.getElementById('shuffleLabel').textContent = state.shuffle ? 'Shuffle On' : 'Shuffle';
+      e.currentTarget.classList.toggle('text-amber-300', state.shuffle);
+      e.currentTarget.classList.toggle('border-amber-400/50', state.shuffle);
+    });
+    document.getElementById('nowFavBtn').addEventListener('click', () => {
+      if (state.favorites.has(state.currentId)) state.favorites.delete(state.currentId);
+      else state.favorites.add(state.currentId);
+      saveFavs();
+      render();
+    });
+    document.getElementById('searchInput').addEventListener('input', (e) => { state.search = e.target.value; renderList(); });
+    document.getElementById('sortSelect').addEventListener('change', (e) => { state.sortBy = e.target.value; renderList(); });
+    document.getElementById('exportJsonBtn').addEventListener('click', () => {
+      const payload = JSON.stringify({
+        app: 'IBD Music',
+        folderId: '1A3aSQwX5bd0LucZs-j1RxQPt-gb0fVrT',
+        totalTracks: TRACKS.length,
+        tracks: TRACKS.map(t => ({
+          ...t,
+          viewUrl: `https://drive.google.com/file/d/${t.id}/view`,
+          previewUrl: `https://drive.google.com/file/d/${t.id}/preview`
+        }))
+      }, null, 2);
+      const blob = new Blob([payload], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'ibd_music_catalog.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('Exported ibd_music_catalog.json');
+    });
+
+    // =====================================================
+    // Studio Audio Enhancer (Web Audio API DSP Engine)
+    // =====================================================
+    const DSP_PRESETS = {
+      flat:   { label: 'Off / Flat',       eq: [0, 0, 0, 0, 0],     bass: 0,  surround: 0,  comp: false },
+      dolby:  { label: 'Dolby Spatial',    eq: [4, 2, 1, 3, 4],     bass: 45, surround: 35, comp: true  },
+      dts:    { label: 'DTS Surround',     eq: [6, 1, -1, 4, 5],    bass: 65, surround: 55, comp: true  },
+      bass:   { label: 'Bass Boost',       eq: [9, 5, 0, 1, 1],     bass: 90, surround: 10, comp: true  },
+      bhajan: { label: 'Bhajan Hall',      eq: [2, 2, 3, 4, 3],     bass: 25, surround: 70, comp: true  },
+      vocal:  { label: 'Vocal / Aarti',    eq: [-3, -1, 4, 6, 3],   bass: 10, surround: 18, comp: true  },
+      night:  { label: 'Night / Loudness', eq: [3, 1, 1, 2, 1],     bass: 30, surround: 12, comp: true  }
+    };
+
+    const dspState = {
+      enabled: true,
+      preset: 'dolby',
+      eq: [4, 2, 1, 3, 4],
+      bass: 45,
+      surround: 35,
+      comp: true,
+      ctx: null,
+      source: null,
+      filters: [],
+      bassShelf: null,
+      convolver: null,
+      wetGain: null,
+      dryGain: null,
+      compressor: null,
+      analyser: null,
+      rafId: null
+    };
+
+    function createImpulseResponse(ctx, seconds = 2.0, decay = 2.4) {
+      const rate = ctx.sampleRate;
+      const length = Math.floor(rate * seconds);
+      const buf = ctx.createBuffer(2, length, rate);
+      for (let ch = 0; ch < 2; ch++) {
+        const data = buf.getChannelData(ch);
+        for (let i = 0; i < length; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, decay);
+        }
+      }
+      return buf;
+    }
+
+    function ensureAudioGraph() {
+      if (dspState.ctx) {
+        if (dspState.ctx.state === 'suspended') dspState.ctx.resume();
+        return;
+      }
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const el = document.getElementById('localAudioEl');
+      const source = ctx.createMediaElementSource(el);
+
+      const freqs = [60, 230, 910, 3600, 14000];
+      const filters = freqs.map((f, idx) => {
+        const node = ctx.createBiquadFilter();
+        node.type = idx === 0 ? 'lowshelf' : (idx === freqs.length - 1 ? 'highshelf' : 'peaking');
+        node.frequency.value = f;
+        node.Q.value = 1.0;
+        node.gain.value = 0;
+        return node;
+      });
+
+      const bassShelf = ctx.createBiquadFilter();
+      bassShelf.type = 'lowshelf';
+      bassShelf.frequency.value = 95;
+      bassShelf.gain.value = 0;
+
+      const compressor = ctx.createDynamicsCompressor();
+      compressor.threshold.value = -18;
+      compressor.knee.value = 24;
+      compressor.ratio.value = 4;
+      compressor.attack.value = 0.005;
+      compressor.release.value = 0.2;
+
+      const convolver = ctx.createConvolver();
+      convolver.buffer = createImpulseResponse(ctx, 2.2, 2.6);
+
+      const dryGain = ctx.createGain();
+      const wetGain = ctx.createGain();
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 128;
+
+      // Chain: source -> 5-band EQ -> bassShelf -> compressor -> dry/wet split -> analyser -> destination
+      let prev = source;
+      filters.forEach(n => { prev.connect(n); prev = n; });
+      prev.connect(bassShelf);
+      bassShelf.connect(compressor);
+      compressor.connect(dryGain);
+      compressor.connect(convolver);
+      convolver.connect(wetGain);
+      dryGain.connect(analyser);
+      wetGain.connect(analyser);
+      analyser.connect(ctx.destination);
+
+      dspState.ctx = ctx;
+      dspState.source = source;
+      dspState.filters = filters;
+      dspState.bassShelf = bassShelf;
+      dspState.compressor = compressor;
+      dspState.convolver = convolver;
+      dspState.dryGain = dryGain;
+      dspState.wetGain = wetGain;
+      dspState.analyser = analyser;
+
+      applyDspToNodes();
+      startVisualizer();
+    }
+
+    function applyDspToNodes() {
+      // Update UI values first
+      dspState.eq.forEach((v, i) => {
+        const slider = document.getElementById('eq' + i);
+        const label = document.getElementById('eqVal' + i);
+        if (slider) slider.value = v;
+        if (label) label.textContent = (v > 0 ? '+' : '') + v + ' dB';
+      });
+      document.getElementById('bassBoostSlider').value = dspState.bass;
+      document.getElementById('bassBoostVal').textContent = dspState.bass + '%';
+      document.getElementById('surroundSlider').value = dspState.surround;
+      document.getElementById('surroundVal').textContent = dspState.surround + '%';
+
+      const compBtn = document.getElementById('compToggleBtn');
+      compBtn.textContent = dspState.comp ? 'On' : 'Off';
+      compBtn.className = dspState.comp
+        ? 'rounded-lg border border-amber-400/50 bg-amber-500/20 px-2.5 py-1 text-[11px] font-semibold text-amber-300'
+        : 'rounded-lg border border-surface-700 bg-surface-850 px-2.5 py-1 text-[11px] font-medium text-gray-400';
+
+      const powerBtn = document.getElementById('enhancerPowerBtn');
+      document.getElementById('enhancerPowerLabel').textContent = dspState.enabled ? 'DSP On' : 'DSP Off';
+      powerBtn.className = dspState.enabled
+        ? 'inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/25'
+        : 'inline-flex items-center gap-1.5 rounded-xl border border-surface-700 bg-surface-850 px-3 py-2 text-xs font-medium text-gray-400 transition hover:bg-surface-800';
+
+      const badge = document.getElementById('enhancerBadge');
+      badge.textContent = dspState.enabled ? (DSP_PRESETS[dspState.preset]?.label || 'Custom EQ') : 'Bypassed';
+
+      document.querySelectorAll('.dsp-preset').forEach(btn => {
+        const active = btn.dataset.preset === dspState.preset;
+        btn.className = active
+          ? 'dsp-preset rounded-xl border border-amber-400/50 bg-amber-500/20 px-3 py-1.5 text-xs font-semibold text-amber-300 transition'
+          : 'dsp-preset rounded-xl border border-surface-700 bg-surface-850 px-3 py-1.5 text-xs font-medium text-gray-300 transition hover:bg-surface-800';
+      });
+
+      // Apply live to Web Audio graph if initialized
+      if (!dspState.ctx) return;
+      const now = dspState.ctx.currentTime;
+      dspState.filters.forEach((n, i) => {
+        n.gain.setTargetAtTime(dspState.enabled ? dspState.eq[i] : 0, now, 0.04);
+      });
+      dspState.bassShelf.gain.setTargetAtTime(dspState.enabled ? (dspState.bass / 100) * 10 : 0, now, 0.04);
+      const wet = dspState.enabled ? (dspState.surround / 100) * 0.65 : 0;
+      dspState.wetGain.gain.setTargetAtTime(wet, now, 0.05);
+      dspState.dryGain.gain.setTargetAtTime(1 - wet * 0.35, now, 0.05);
+      dspState.compressor.ratio.setTargetAtTime(dspState.enabled && dspState.comp ? 4.5 : 1.0, now, 0.04);
+      dspState.compressor.threshold.setTargetAtTime(dspState.enabled && dspState.comp ? -20 : 0, now, 0.04);
+    }
+
+    function selectPreset(key) {
+      const p = DSP_PRESETS[key];
+      if (!p) return;
+      dspState.preset = key;
+      dspState.enabled = key !== 'flat';
+      dspState.eq = [...p.eq];
+      dspState.bass = p.bass;
+      dspState.surround = p.surround;
+      dspState.comp = p.comp;
+      applyDspToNodes();
+      showToast(`Audio Enhancer: ${p.label}`);
+    }
+
+    function startVisualizer() {
+      const canvas = document.getElementById('dspVisualizer');
+      if (!canvas || !dspState.analyser) return;
+      const ctx2d = canvas.getContext('2d');
+      const bins = new Uint8Array(dspState.analyser.frequencyBinCount);
+      if (dspState.rafId) cancelAnimationFrame(dspState.rafId);
+      function draw() {
+        dspState.rafId = requestAnimationFrame(draw);
+        const w = canvas.clientWidth || 300;
+        const h = canvas.clientHeight || 64;
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+        dspState.analyser.getByteFrequencyData(bins);
+        ctx2d.clearRect(0, 0, w, h);
+        const barW = Math.max(3, (w / bins.length) - 2);
+        for (let i = 0; i < bins.length; i++) {
+          const val = bins[i] / 255;
+          const bh = Math.max(3, val * (h - 6));
+          const x = i * (barW + 2);
+          ctx2d.fillStyle = val > 0.65 ? '#fbbf24' : '#d97706';
+          ctx2d.fillRect(x, h - bh, barW, bh);
+        }
+      }
+      draw();
+    }
+
+    // Wire Enhancer events
+    document.getElementById('enhancerToggleBtn').addEventListener('click', () => {
+      const panel = document.getElementById('enhancerPanel');
+      panel.classList.toggle('hidden');
+      if (!panel.classList.contains('hidden')) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+
+    document.getElementById('enhancerPowerBtn').addEventListener('click', () => {
+      dspState.enabled = !dspState.enabled;
+      applyDspToNodes();
+      showToast(dspState.enabled ? 'Studio DSP Enabled' : 'Studio DSP Bypassed');
+    });
+
+    document.querySelectorAll('.dsp-preset').forEach(btn => {
+      btn.addEventListener('click', () => selectPreset(btn.dataset.preset));
+    });
+
+    for (let i = 0; i < 5; i++) {
+      document.getElementById('eq' + i).addEventListener('input', (e) => {
+        dspState.eq[i] = Number(e.target.value);
+        dspState.preset = 'custom';
+        dspState.enabled = true;
+        applyDspToNodes();
+      });
+    }
+
+    document.getElementById('bassBoostSlider').addEventListener('input', (e) => {
+      dspState.bass = Number(e.target.value);
+      dspState.preset = 'custom';
+      dspState.enabled = true;
+      applyDspToNodes();
+    });
+
+    document.getElementById('surroundSlider').addEventListener('input', (e) => {
+      dspState.surround = Number(e.target.value);
+      dspState.preset = 'custom';
+      dspState.enabled = true;
+      applyDspToNodes();
+    });
+
+    document.getElementById('compToggleBtn').addEventListener('click', () => {
+      dspState.comp = !dspState.comp;
+      applyDspToNodes();
+    });
+
+    const localAudioEl = document.getElementById('localAudioEl');
+    document.getElementById('localAudioInput').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      localAudioEl.src = url;
+      document.getElementById('localTrackName').textContent = file.name;
+      document.getElementById('localDspBar').classList.remove('hidden');
+      ensureAudioGraph();
+      localAudioEl.play().catch(() => {});
+      showToast('Loaded into Live DSP Enhancer!');
+    });
+
+    document.getElementById('localPlayPauseBtn').addEventListener('click', () => {
+      if (!localAudioEl.src) return;
+      ensureAudioGraph();
+      if (localAudioEl.paused) localAudioEl.play().catch(() => {});
+      else localAudioEl.pause();
+    });
+
+    function fmtSec(s) {
+      if (!isFinite(s)) return '0:00';
+      const m = Math.floor(s / 60), r = Math.floor(s % 60);
+      return m + ':' + (r < 10 ? '0' : '') + r;
+    }
+
+    localAudioEl.addEventListener('timeupdate', () => {
+      document.getElementById('localTime').textContent = `${fmtSec(localAudioEl.currentTime)} / ${fmtSec(localAudioEl.duration)}`;
+    });
+    localAudioEl.addEventListener('play', () => {
+      ensureAudioGraph();
+      document.getElementById('localPlayIcon').setAttribute('data-lucide', 'pause');
+      if (window.lucide) lucide.createIcons();
+    });
+    localAudioEl.addEventListener('pause', () => {
+      document.getElementById('localPlayIcon').setAttribute('data-lucide', 'play');
+      if (window.lucide) lucide.createIcons();
+    });
+
+    applyDspToNodes();
+    render();
+  </script>
+</body>
+</html>
